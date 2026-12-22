@@ -3,6 +3,8 @@
 Kaarigar is an online store for handmade products made by artisans in Pakistan.
 This is the frontend, made with React, React Router and Vite.
 
+**Live demo:** https://kaarigar-react.vercel.app
+
 ## Features
 - Browse 12 handmade products with search, category filter and sort by price
 - Cart with quantity changes and automatic delivery charges
