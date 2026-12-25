@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getUsers } from "../utils/storage.js";
+import { signupUser } from "../utils/api.js";
 
 function Signup({ login }) {
   const [name, setName] = useState("");
@@ -16,7 +16,7 @@ function Signup({ login }) {
     document.title = "Sign Up | Kaarigar";
   }, []);
 
-  function handleSignup(event) {
+  async function handleSignup(event) {
     event.preventDefault();
 
     // Check the form
@@ -37,16 +37,15 @@ function Signup({ login }) {
       return;
     }
 
-    // Check if the email is already used
-    const users = getUsers();
-    if (users.find((user) => user.email === email.trim())) {
-      setError("An account with this email already exists.");
+    // The backend saves the new user in MongoDB
+    let newUser;
+    try {
+      newUser = await signupUser({ name: name.trim(), email: email.trim(), password: password });
+    } catch (err) {
+      setError(err.message);
       return;
     }
 
-    // Save the new user and log them in
-    const newUser = { name: name.trim(), email: email.trim(), password: password };
-    localStorage.setItem("users", JSON.stringify([...users, newUser]));
     login(newUser);
 
     alert("Account created! Welcome, " + newUser.name + ".");

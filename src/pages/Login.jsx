@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { getUsers } from "../utils/storage.js";
+import { loginUser } from "../utils/api.js";
 
 function Login({ login }) {
   const [email, setEmail] = useState("");
@@ -15,14 +15,15 @@ function Login({ login }) {
     document.title = "Login | Kaarigar";
   }, []);
 
-  function handleLogin(event) {
+  async function handleLogin(event) {
     event.preventDefault();
 
-    // Look for a user with this email and password
-    const user = getUsers().find((u) => u.email === email.trim() && u.password === password);
-
-    if (!user) {
-      setError("Wrong email or password.");
+    // The backend checks the email and password in MongoDB
+    let user;
+    try {
+      user = await loginUser(email.trim(), password);
+    } catch (err) {
+      setError(err.message);
       return;
     }
 
@@ -52,7 +53,6 @@ function Login({ login }) {
         <button type="submit" className="btn">Login</button>
 
         <p>Don't have an account? <Link to="/signup">Sign up</Link></p>
-        <p className="muted">Demo account: ahmed@gmail.com / 123456</p>
       </form>
     </section>
   );

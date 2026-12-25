@@ -1,14 +1,30 @@
 // My Orders page: show the orders of the logged-in user
 
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { getOrders } from "../utils/storage.js";
+import { getOrders } from "../utils/api.js";
 import { formatPrice } from "../utils/helpers.js";
 
 function Orders({ user }) {
+  const [orders, setOrders] = useState([]);
+  const [message, setMessage] = useState("Loading your orders...");
+
   useEffect(() => {
     document.title = "My Orders | Kaarigar";
   }, []);
+
+  // Get this user's orders from MongoDB
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+    getOrders(user.id)
+      .then((list) => {
+        setOrders(list);
+        setMessage("You have no orders yet.");
+      })
+      .catch((err) => setMessage(err.message));
+  }, [user]);
 
   if (!user) {
     return (
@@ -20,25 +36,22 @@ function Orders({ user }) {
     );
   }
 
-  // Keep only this user's orders, newest first
-  const orders = getOrders().filter((order) => order.email === user.email).reverse();
-
   return (
     <section className="container section">
       <h1>My Orders</h1>
 
       {orders.length === 0 && (
         <>
-          <p className="empty">You have no orders yet.</p>
+          <p className="empty">{message}</p>
           <Link to="/shop" className="btn">Start Shopping</Link>
         </>
       )}
 
       {orders.map((order) => (
-        <div className="order" key={order.id}>
+        <div className="order" key={order._id}>
           <div className="order-head">
-            <p>Order <b>#{order.id}</b></p>
-            <p>{order.date}</p>
+            <p>Order <b>#{order._id}</b></p>
+            <p>{new Date(order.date).toLocaleDateString()}</p>
             <span className="status">{order.status}</span>
           </div>
           <ul>

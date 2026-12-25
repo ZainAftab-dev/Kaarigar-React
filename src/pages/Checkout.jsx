@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { findProduct, formatPrice, getCartTotal, getDeliveryCharge } from "../utils/helpers.js";
-import { getOrders } from "../utils/storage.js";
+import { saveOrder } from "../utils/api.js";
 
 function Checkout({ cart, user, clearCart }) {
   const [name, setName] = useState(user ? user.name : "");
@@ -12,6 +12,7 @@ function Checkout({ cart, user, clearCart }) {
   const [address, setAddress] = useState("");
   const [payment, setPayment] = useState("Cash on Delivery");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -41,7 +42,7 @@ function Checkout({ cart, user, clearCart }) {
   const subtotal = getCartTotal(cart);
   const delivery = getDeliveryCharge(subtotal);
 
-  function placeOrder(event) {
+  async function placeOrder(event) {
     event.preventDefault(); // stop the form from reloading the page
 
     // Check the form
@@ -66,22 +67,27 @@ function Checkout({ cart, user, clearCart }) {
     });
 
     const order = {
-      id: Date.now(),
-      email: user.email,
+      userId: user.id,
       name: name.trim(),
       phone: phone.trim(),
       city: city,
       address: address.trim(),
       payment: payment,
       items: items,
-      total: subtotal + delivery,
-      date: new Date().toLocaleDateString(),
-      status: "Pending"
+      total: subtotal + delivery
     };
 
-    // Save the order and empty the cart
-    localStorage.setItem("orders", JSON.stringify([...getOrders(), order]));
-    alert("Order placed successfully! Your order number is " + order.id);
+    // Save the order in MongoDB, then empty the cart
+    setSaving(true); // stops a double click from placing two orders
+    let savedOrder;
+    try {
+      savedOrder = await saveOrder(order);
+    } catch (err) {
+      setError(err.message);
+      setSaving(false);
+      return;
+    }
+    alert("Order placed successfully! Your order number is " + savedOrder._id);
     clearCart();
     navigate("/orders");
   }
@@ -129,7 +135,7 @@ function Checkout({ cart, user, clearCart }) {
           ))}
 
           <p className="error">{error}</p>
-          <button type="submit" className="btn">Place Order</button>
+          <button type="submit" className="btn" disabled={saving}>Place Order</button>
         </form>
 
         <div className="summary">
