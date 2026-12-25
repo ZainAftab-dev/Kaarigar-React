@@ -9,9 +9,9 @@ const app = express();
 app.use(express.json());
 
 // Use the online database if MONGODB_URI is set, otherwise the one on this computer
-const url = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/kaarigar";
+const url = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017";
 
-mongoose.connect(url)
+mongoose.connect(url, { dbName: "kaarigar" })
   .then(() => console.log("MongoDB Connected"))
   .catch((err) => console.log("MongoDB connection error:", err.message));
 
